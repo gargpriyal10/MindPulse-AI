@@ -37,6 +37,7 @@ import {
 
 import {
   getEmotionAnalytics,
+  getSessionHistory,
 } from "../../services/api";
 import "./Dashboard.css";
 import { logout } from "../../services/auth";
@@ -233,26 +234,43 @@ function getTrendData(sessions) {
 }
 
 function Dashboard() {
-  const currentUser = getCurrentUser();
-  const [analyticsData, setAnalyticsData] = useState(null);
+    const currentUser = getCurrentUser();
+
+const [analyticsData, setAnalyticsData] = useState(null);
+const [backendSessions, setBackendSessions] = useState([]);
 
 useEffect(() => {
   refreshCurrentUser();
 
-  const loadAnalytics = async () => {
+  const loadDashboardData = async () => {
     try {
-      const response = await getEmotionAnalytics();
+      const [analyticsResponse, sessionsResponse] =
+        await Promise.all([
+          getEmotionAnalytics(),
+          getSessionHistory(),
+        ]);
 
-      if (response.data?.success) {
-        setAnalyticsData(response.data);
+      if (analyticsResponse.data?.success) {
+        setAnalyticsData(analyticsResponse.data);
+      }
+
+      if (sessionsResponse.data?.success) {
+        setBackendSessions(
+          sessionsResponse.data.sessions || []
+        );
       }
     } catch (error) {
-      console.error("Unable to load analytics:", error);
+      console.error(
+        "Unable to load dashboard data:",
+        error
+      );
     }
   };
 
-  loadAnalytics();
+  loadDashboardData();
 }, []);
+
+
 
   /* ============================================================
      TIME-BASED GREETING
@@ -311,118 +329,110 @@ useEffect(() => {
   const [notificationList, setNotificationList] =
     useState(notifications);
 
-  const monitoringSessions =
-    getCompletedSessions();
+const monitoringSessions = backendSessions
+  .filter(
+    (session) =>
+      session.status?.toLowerCase() === "completed"
+  )
+  .sort(
+    (a, b) =>
+      new Date(b.ended_at) - new Date(a.ended_at)
+  );
 
-  const hasRealSessions =
-    monitoringSessions.length > 0;
+const hasRealSessions =
+  monitoringSessions.length > 0;
 
   const weekStart = getWeekStart();
 
-  const sessionsThisWeek =
-    monitoringSessions.filter((session) => {
-      const date = new Date(
-        session.endedAt || session.startedAt
-      );
-
-      return date >= weekStart;
-    });
-
-  const averageWellbeing =
-    getAverage(
-      monitoringSessions.map(
-        (session) => session.wellbeingScore
-      )
+  const sessionsThisWeek = monitoringSessions.filter(
+  (session) => {
+    const date = new Date(
+      session.ended_at || session.started_at
     );
 
-  const previousAverage =
-    getAverage(
-      monitoringSessions
-        .slice(
-          sessionsThisWeek.length,
-          sessionsThisWeek.length * 2 || 1
-        )
-        .map(
-          (session) => session.wellbeingScore
-        )
+    return date >= weekStart;
+  }
+);
+
+const scoredSessions = monitoringSessions.filter(
+  (session) =>
+    session.wellbeing_score !== null &&
+    session.wellbeing_score !== undefined &&
+    Number.isFinite(Number(session.wellbeing_score))
+);
+
+const latestScoredSession = scoredSessions[0];
+
+const averageWellbeing = latestScoredSession
+  ? Math.round(Number(latestScoredSession.wellbeing_score))
+  : null;
+
+const wellbeingChange = 0;
+
+const sessions = monitoringSessions
+  .slice(0, 3)
+  .map((session) => {
+    const startDate = new Date(session.started_at);
+    const endDate = session.ended_at
+      ? new Date(session.ended_at)
+      : startDate;
+
+    const duration = Math.max(
+      0,
+      Math.round((endDate - startDate) / 60000)
     );
 
-  const wellbeingChange =
-    previousAverage > 0
-      ? Number(
-        (
-          ((averageWellbeing -
-            previousAverage) /
-            previousAverage) *
-          100
-        ).toFixed(1)
-      )
-      : 0;
-
-  const recentEmotionData =
-    getEmotionData(monitoringSessions);
-
-  const emotionData =
-    hasRealSessions
-      ? recentEmotionData
-      : [];
-
-  const sessions = monitoringSessions
-    .slice(0, 3)
-    .map((session) => ({
+    return {
       id: session.id,
 
-      date: new Date(
-        session.endedAt ||
-        session.startedAt
-      ).toLocaleDateString("en-US", {
+      date: endDate.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }),
 
-      startTime: new Date(
-        session.startedAt
-      ).toLocaleTimeString("en-US", {
+      startTime: startDate.toLocaleTimeString("en-US", {
         hour: "numeric",
         minute: "2-digit",
       }),
 
-      duration: session.duration || 0,
-      dominantEmotion:
-        session.dominantEmotion || "Calm",
+      duration,
+
+      dominantEmotion: session.emotion
+        ? session.emotion.charAt(0).toUpperCase() +
+          session.emotion.slice(1)
+        : "—",
+
       wellbeingScore:
-        session.wellbeingScore || 0,
+  session.wellbeing_score != null
+    ? Number(session.wellbeing_score)
+    : null,
+
       confidence:
-        session.confidence || 0,
+        session.confidence != null
+          ? Math.round(session.confidence * 100)
+          : 0,
+
       status: session.status,
-    }));
+    };
+  });
 
-  const trendData =
-    getTrendData(monitoringSessions);
+const trendData = scoredSessions
+  .slice(0, 7)
+  .reverse()
+  .map((session) => {
+    const date = new Date(session.ended_at);
 
-  const fallbackTrend = [
-    62, 67, 65, 72, 70, 78, 75,
-  ];
+    return {
+      date: date.toISOString().slice(0, 10),
+      label: date.toLocaleDateString("en-US", {
+        weekday: "short",
+      }),
+      score: Math.round(Number(session.wellbeing_score)),
+    };
+  });
 
-  const chartData =
-    hasRealSessions
-      ? trendData
-      : fallbackTrend.map(
-        (score, index) => ({
-          date: String(index),
-          label: [
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat",
-            "Sun",
-          ][index],
-          score,
-        })
-      );
+const chartData = trendData;
 
   const chartScores =
     chartData.map((item) => item.score);
@@ -483,42 +493,28 @@ useEffect(() => {
   const latestSession =
     monitoringSessions[0];
 
-  const latestInsight = hasRealSessions
-    ? {
-      title:
-        "Your latest monitoring pattern",
-      description:
-        latestSession?.dominantEmotion
-          ? `Your latest session was primarily ${latestSession.dominantEmotion.toLowerCase()}. Keep using regular check-ins to understand how your emotional patterns change over time.`
-          : "Complete more monitoring sessions to build a personalized well-being trend.",
-      metric:
-        averageWellbeing > 0
-          ? `${averageWellbeing}%`
-          : "—",
+const latestInsight = hasRealSessions
+  ? {
+      title: "Your latest monitoring pattern",
+      description: latestSession?.emotion
+        ? `Your latest session detected ${latestSession.emotion.toLowerCase()}. Continue regular check-ins to understand your emotional patterns over time.`
+        : "Your monitoring sessions are recorded. Continue regular check-ins to build your emotional history.",
+      metric: "Recorded",
     }
-    : {
-      title:
-        "Your emotional balance is building.",
+  : {
+      title: "Your emotional balance is building.",
       description:
         "Complete a monitoring session to start generating personalized well-being insights.",
       metric: "Ready",
     };
 
-  const dashboardOverview = {
-    wellbeingScore:
-      averageWellbeing || 84,
-    wellbeingChange:
-      hasRealSessions
-        ? wellbeingChange
-        : 6.4,
-    totalSessions:
-      analyticsData?.total_sessions ??
-      (monitoringSessions.length || 28),
-    sessionsThisWeek:
-      sessionsThisWeek.length ||
-      0,
-    dominantEmotion,
-  };
+const dashboardOverview = {
+  wellbeingScore: averageWellbeing,
+  wellbeingChange,
+  totalSessions: monitoringSessions.length,
+  sessionsThisWeek: sessionsThisWeek.length,
+  dominantEmotion,
+};
 
   const analyticsEmotions =
   analyticsData?.labels?.map((emotion, index) => ({
@@ -540,37 +536,7 @@ useEffect(() => {
     trend: 0,
   })) || [];
 
-const recentEmotions =
-  analyticsEmotions.length > 0
-    ? analyticsEmotions
-    : hasRealSessions
-      ? emotionData
-      : [
-          {
-            emotion: "Calm",
-            intensity: 76,
-            confidence: 93,
-            trend: 0,
-          },
-          {
-            emotion: "Happy",
-            intensity: 68,
-            confidence: 95,
-            trend: 0,
-          },
-          {
-            emotion: "Neutral",
-            intensity: 52,
-            confidence: 89,
-            trend: 0,
-          },
-          {
-            emotion: "Anxious",
-            intensity: 31,
-            confidence: 86,
-            trend: 0,
-          },
-        ];
+const recentEmotions = analyticsEmotions;
 
   const unreadCount = notificationList.filter(
     (notification) => !notification.read
@@ -940,14 +906,15 @@ const recentEmotions =
               <span>Well-being score</span>
 
               <strong>
-                {dashboardOverview.wellbeingScore}
-              </strong>
+  {dashboardOverview.wellbeingScore ?? "—"}
+</strong>
 
               <small>
                 <TrendingUp size={12} />
 
-                +{dashboardOverview.wellbeingChange}%
-                this week
+                {dashboardOverview.wellbeingScore !== null
+  ? `${dashboardOverview.wellbeingChange}% this week`
+  : "Score not available yet"}
               </small>
 
             </div>
@@ -973,14 +940,18 @@ const recentEmotions =
                   stroke="#14B8A6"
                   strokeWidth="4"
                   strokeLinecap="round"
-                  strokeDasharray={`${dashboardOverview.wellbeingScore} 100`}
+                  strokeDasharray={
+  `${dashboardOverview.wellbeingScore ?? 0} 100`
+}
                   transform="rotate(-90 21 21)"
                 />
 
               </svg>
 
               <span>
-                {dashboardOverview.wellbeingScore}%
+                {dashboardOverview.wellbeingScore !== null
+  ? `${dashboardOverview.wellbeingScore}%`
+  : "—"}
               </span>
 
             </div>
@@ -1055,8 +1026,10 @@ const recentEmotions =
               <span>Avg. confidence</span>
 
               <strong>
-                {recentEmotions[0]?.confidence ?? 0}%
-              </strong>
+  {analyticsData
+    ? Math.round(analyticsData.average_confidence * 100)
+    : 0}%
+</strong>
 
               <small>
                 Consistent detection quality
@@ -1100,15 +1073,17 @@ const recentEmotions =
           </div>
 
           <div className="dashboard-emotions">
-
-  {recentEmotions.map((item) => (
-    <EmotionCard
-      key={item.emotion}
-      {...item}
-      compact
-    />
-  ))}
-
+  {recentEmotions.length > 0 ? (
+    recentEmotions.map((item) => (
+      <EmotionCard
+        key={item.emotion}
+        {...item}
+        compact
+      />
+    ))
+  ) : (
+    <p>No emotion data available yet. Start a monitoring session to see your emotional patterns.</p>
+  )}
 </div>
 
         </section>
@@ -1119,13 +1094,13 @@ const recentEmotions =
 
         <section className="dashboard-analysis">
 
-          <ChartContainer
-            title="Well-being trend"
-            subtitle="Your score across recent check-ins"
-            height={300}
-          >
-
-            <div className="dashboard-chart">
+        <ChartContainer
+  title="Well-being trend"
+  subtitle="Your score across recent check-ins"
+  height={300}
+>
+  {chartData.length > 0 ? (
+    <div className="dashboard-chart">
 
               <div className="dashboard-chart__y-axis">
                 <span>100</span>
@@ -1233,9 +1208,14 @@ const recentEmotions =
 
               </div>
 
-            </div>
+                </div>
+  ) : (
+    <p>
+      No well-being trend available yet. Complete a monitoring session to see your progress.
+    </p>
+  )}
 
-          </ChartContainer>
+</ChartContainer>
 
           <Card
             className="dashboard-insight"

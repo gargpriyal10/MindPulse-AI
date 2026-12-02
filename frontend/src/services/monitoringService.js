@@ -1,45 +1,51 @@
+
+import { getCurrentUser } from "./auth";
+
 const STORAGE_KEY = "mindpulse_monitoring_sessions";
 
-/**
- * Get all locally stored monitoring sessions.
- */
-export function getMonitoringSessions() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+function getUserStorageKey() {
+    const user = getCurrentUser();
 
-    if (!stored) {
-      return [];
+    const userId =
+        user?.id ??
+        user?.user_id ??
+        user?.userId ??
+        user?.email;
+
+    if (!userId) {
+        return null;
     }
 
-    return JSON.parse(stored);
-  } catch (error) {
-    console.error(
-      "Unable to read monitoring sessions:",
-      error
-    );
-
-    return [];
-  }
+    return `${STORAGE_KEY}_${String(userId).trim().toLowerCase()}`;
 }
 
+export function getMonitoringSessions() {
+    try {
+        const key = getUserStorageKey();
 
+        if (!key) return [];
 
-/**
- * Save all monitoring sessions.
- */
+        const stored = localStorage.getItem(key);
+
+        return stored ? JSON.parse(stored) : [];
+    } catch (error) {
+        console.error("Unable to load monitoring sessions:", error);
+        return [];
+    }
+}
+
 function saveMonitoringSessions(sessions) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(sessions)
-    );
-  } catch (error) {
-    console.error(
-      "Unable to save monitoring sessions:",
-      error
-    );
-  }
+    try {
+        const key = getUserStorageKey();
+
+        if (!key) return;
+
+        localStorage.setItem(key, JSON.stringify(sessions));
+    } catch (error) {
+        console.error("Unable to save monitoring sessions:", error);
+    }
 }
+
 
 /**
  * Create a new monitoring session.
@@ -191,7 +197,9 @@ export function deleteMonitoringSession(
  * Clear all locally stored monitoring sessions.
  */
 export function clearMonitoringSessions() {
-  localStorage.removeItem(
-    STORAGE_KEY
-  );
+    const key = getUserStorageKey();
+
+    if (key) {
+        localStorage.removeItem(key);
+    }
 }

@@ -14,6 +14,12 @@ class EmotionHistory(db.Model):
         nullable=False
     )
 
+    session_id = db.Column(
+    db.Integer,
+    db.ForeignKey("sessions.id"),
+    nullable=True
+)
+
     emotion = db.Column(
         db.String(50),
         nullable=False

@@ -17,6 +17,7 @@ from app.services.emotion_service import (
 from app.services.emotion_fusion_service import generate_fused_emotion
 import os
 from app.services.analytics_service import get_emotion_analytics
+from app.models.session import Session
 
 emotion_bp = Blueprint(
     "emotion",
@@ -61,12 +62,21 @@ def upload_image():
 
     user_id = int(get_jwt_identity())
 
+    active_session = (
+    Session.query
+    .filter_by(user_id=user_id, status="active")
+    .order_by(Session.started_at.desc())
+    .first()
+)
+
     save_emotion_history(
     user_id=user_id,
     emotion=emotion_result["dominant_emotion"],
     confidence=emotion_result["confidence"],
-    media_path=image_path
+    media_path=image_path,
+    session_id=active_session.id if active_session else None
 )
+
 
     return jsonify({
     "success": True,

@@ -155,7 +155,7 @@ function Profile() {
                     0
                 ) / sessionCount
             )
-            : 93;
+            : 0;
 
     const totalMinutes =
         monitoringSessions.reduce(

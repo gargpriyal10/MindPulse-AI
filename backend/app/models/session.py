@@ -7,6 +7,7 @@ class Session(db.Model):
     __tablename__ = "sessions"
 
     id = db.Column(db.Integer, primary_key=True)
+    wellbeing_score = db.Column(db.Float, nullable=True)
 
     user_id = db.Column(
         db.Integer,

@@ -52,6 +52,34 @@ def end_session(session_id):
     session.ended_at = datetime.utcnow()
     session.status = "completed"
 
+    emotion_scores = {
+        "happiness": 100,
+        "happy": 100,
+        "neutral": 70,
+        "surprise": 70,
+        "sadness": 40,
+        "sad": 40,
+        "anger": 30,
+        "fear": 30,
+        "disgust": 30
+    }
+
+    emotions = EmotionHistory.query.filter_by(
+        user_id=user_id,
+        session_id=session.id
+    ).all()
+
+    scores = [
+        emotion_scores[emotion.emotion.lower().strip()]
+        for emotion in emotions
+        if emotion.emotion.lower().strip() in emotion_scores
+    ]
+
+    if scores:
+        session.wellbeing_score = round(
+            sum(scores) / len(scores), 2
+        )
+
     db.session.commit()
 
     return {
@@ -62,7 +90,8 @@ def end_session(session_id):
             "user_id": session.user_id,
             "status": session.status,
             "started_at": session.started_at,
-            "ended_at": session.ended_at
+            "ended_at": session.ended_at,
+            "wellbeing_score": session.wellbeing_score
         }
     }, 200
 
@@ -81,14 +110,9 @@ def get_user_sessions():
     for session in sessions:
         emotions = (
             EmotionHistory.query
-            .filter_by(user_id=user_id)
-            .filter(
-                EmotionHistory.created_at >= session.started_at
-            )
-            .filter(
-                EmotionHistory.created_at <= (
-                    session.ended_at or datetime.utcnow()
-                )
+            .filter_by(
+                user_id=user_id,
+                session_id=session.id
             )
             .order_by(EmotionHistory.created_at.desc())
             .all()
@@ -103,7 +127,8 @@ def get_user_sessions():
             "ended_at": session.ended_at,
             "emotion": latest_emotion.emotion if latest_emotion else None,
             "confidence": latest_emotion.confidence if latest_emotion else None,
-            "emotion_count": len(emotions)
+            "emotion_count": len(emotions),
+            "wellbeing_score": session.wellbeing_score
         })
 
     return {

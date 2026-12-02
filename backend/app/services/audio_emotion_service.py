@@ -7,7 +7,7 @@ from flask_jwt_extended import get_jwt_identity
 from app import db
 from app.models.emotion_history import EmotionHistory
 from app.utils.audio_inference import predict_audio_emotion
-
+from app.models.session import Session
 UPLOAD_FOLDER = "uploads/audio"
 ALLOWED_EXTENSIONS = {"wav"}
 
@@ -76,11 +76,21 @@ def analyze_audio(file):
     if status_code != 200:
         return response, status_code
 
+
+    user_id = int(get_jwt_identity())
+
+    active_session = (
+    Session.query
+    .filter_by(user_id=user_id, status="active")
+    .order_by(Session.started_at.desc())
+    .first()
+)
     history = EmotionHistory(
         user_id=get_jwt_identity(),
         emotion=response["emotion"],
         confidence=response["confidence"],
-        media_path=response["media_path"]      # <-- Changed
+        media_path=response["media_path"],
+        session_id=active_session.id if active_session else None
     )
 
     db.session.add(history)

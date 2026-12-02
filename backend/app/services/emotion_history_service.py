@@ -4,21 +4,14 @@ from app.database import db
 from app.models.emotion_history import EmotionHistory
 
 
-def save_emotion_history(
-    user_id,
-    emotion,
-    confidence,
-    media_path
-):
-    """
-    Save detected emotion into the database.
-    """
 
+def save_emotion_history(user_id, emotion, confidence, media_path, session_id=None):
     history = EmotionHistory(
         user_id=user_id,
         emotion=emotion,
         confidence=confidence,
-        media_path=media_path
+        media_path=media_path,
+        session_id=session_id
     )
 
     db.session.add(history)
