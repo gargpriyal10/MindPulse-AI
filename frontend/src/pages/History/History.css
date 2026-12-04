@@ -1226,3 +1226,40 @@
         gap: 0.35rem;
     }
 }
+
+/* SIMPLIFIED SESSION HISTORY TABLE */
+
+.history-table__head--simple,
+.history-table__row--simple {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(65px, 0.7fr) !important;
+    align-items: center;
+    column-gap: 20px;
+}
+
+.history-table__head--simple span:last-child {
+    min-width: 65px;
+}
+
+.history-table__row--simple .history-session-info {
+    min-width: 0;
+}
+
+.history-table__row--simple .history-duration {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-table__row--simple .history-view-button {
+    justify-self: end;
+}
+
+@media (max-width: 650px) {
+
+    .history-table__head--simple,
+    .history-table__row--simple {
+        grid-template-columns: minmax(110px, 1.5fr) minmax(65px, 1fr) minmax(85px, 1fr) 55px !important;
+        column-gap: 8px;
+    }
+}

@@ -494,15 +494,14 @@ useEffect(() => {
             padding="none"
           >
             <div className="history-table">
-              <div className="history-table__head">
-                <span>SESSION</span>
-                <span>EMOTION</span>
-                <span>DURATION</span>
-                <span>WELL-BEING</span>
-                <span>CONFIDENCE</span>
-                <span>STATUS</span>
-                <span />
-              </div>
+              
+<div className="history-table__head history-table__head--simple">
+  <span>SESSION</span>
+  <span>DURATION</span>
+  <span>STATUS</span>
+  <span />
+</div>
+
 
               {loading ? (
                 <div className="history-empty">
@@ -510,68 +509,44 @@ useEffect(() => {
                 </div>
               ) : visibleSessions.length > 0 ? (
                 visibleSessions.map((session) => (
-                  <div
-                    className="history-table__row"
-                    key={session.id}
-                  >
-                    <div className="history-session-info">
-                      <div className="history-session-icon">
-                        <CalendarDays size={15} />
-                      </div>
+                  
+<div
+  className="history-table__row history-table__row--simple"
+  key={session.id}
+>
+  <div className="history-session-info">
+    <div className="history-session-icon">
+      <CalendarDays size={15} />
+    </div>
 
-                      <div>
-                        <strong>{session.date}</strong>
+    <div>
+      <strong>{session.date}</strong>
+      <span>{session.time}</span>
+    </div>
+  </div>
 
-                        <span>{session.time}</span>
-                      </div>
-                    </div>
+  <div className="history-duration">
+    <Clock3 size={13} />
+    {session.duration} min
+  </div>
 
-                    <div className="history-emotion">
-                      <span>{session.emoji}</span>
+  <div>
+    <span className="history-status">
+      <i />
+      {session.status}
+    </span>
+  </div>
 
-                      <strong>{session.emotion}</strong>
-                    </div>
+  <button
+    type="button"
+    className="history-view-button"
+    onClick={() => setSelectedSession(session)}
+  >
+    View
+    <ChevronRight size={14} />
+  </button>
+</div>
 
-                    <div className="history-duration">
-                      <Clock3 size={13} />
-
-                      {session.duration} min
-                    </div>
-
-                    <div className="history-score">
-                      <strong>{session.score}</strong>
-
-                      <div>
-                        <span
-                          style={{
-                            width: `${session.score}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="history-confidence">
-                      {session.confidence}%
-                    </div>
-
-                    <div>
-                      <span className="history-status">
-                        <i />
-                        {session.status}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="history-view-button"
-                      onClick={() =>
-                        setSelectedSession(session)
-                      }
-                    >
-                      View
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
                 ))
               ) : (
                 <div className="history-empty">

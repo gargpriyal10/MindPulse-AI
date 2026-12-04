@@ -25,6 +25,8 @@ import {
   Sparkles,
   Square,
   Wifi,
+  Mic,
+  AudioWaveform,
 } from "lucide-react";
 
 import Button from "../../components/ui/Button";
@@ -1450,59 +1452,140 @@ console.log("Fusion analysis result:", response.data);
 
             </div>
 
-            <div style={{ padding: "16px" }}>
-              <h3>Audio Emotion Analysis</h3>
+          
+<div className="monitoring-audio-panel">
+  <div className="monitoring-audio-header">
+    <div className="monitoring-audio-heading">
+      <div className="monitoring-audio-icon">
+        <AudioWaveform size={22} />
+      </div>
 
-              <button
-                type="button"
-                onClick={
-                  isAudioRecording
-                    ? stopAudioRecording
-                    : startAudioRecording
-                }
-                disabled={!isMonitoring || isPaused}
-              >
-                {isAudioRecording ? "Stop & Analyze Audio" : "Start Audio Recording"}
-              </button>
+      <div>
+        <span className="monitoring-audio-label">
+          VOICE ANALYSIS
+        </span>
+        <h3>Audio Emotion Analysis</h3>
+        <p>Discover emotional signals through your voice.</p>
+      </div>
+    </div>
 
-              {isAudioRecording && (
-                <p>Recording in progress... Please speak clearly.</p>
-              )}
+    <span className={`monitoring-audio-status ${isAudioRecording ? "recording" : ""}`}>
+      <span />
+      {isAudioRecording ? "RECORDING" : "READY"}
+    </span>
+  </div>
 
-              {audioError && (
-                <p role="alert" style={{ color: "red" }}>
-                  {audioError}
-                </p>
-              )}
+  <div className={`monitoring-audio-visual ${isAudioRecording ? "recording" : ""}`}>
+    <div className="monitoring-mic-circle">
+      <Mic size={32} />
+    </div>
+
+    <div className="monitoring-audio-waves">
+      {[18, 28, 38, 24, 44, 30, 20, 42, 28, 36, 18].map((height, index) => (
+        <span key={index} style={{ height: `${height}px` }} />
+      ))}
+    </div>
+
+    <strong>
+      {isAudioRecording ? "Listening to your voice..." : "Your voice matters"}
+    </strong>
+
+    <p>
+      {isAudioRecording
+        ? "Speak naturally. Stop when you are finished."
+        : "Speak naturally and let MindPulse analyze your voice."}
+    </p>
+  </div>
+
+  <button
+    type="button"
+    className={`monitoring-audio-button ${isAudioRecording ? "recording" : ""}`}
+    onClick={isAudioRecording ? stopAudioRecording : startAudioRecording}
+    disabled={!isMonitoring || isPaused}
+  >
+    {isAudioRecording ? (
+      <>
+        <Square size={16} fill="currentColor" />
+        Stop & Analyze Audio
+      </>
+    ) : (
+      <>
+        <Mic size={18} />
+        Start Audio Recording
+      </>
+    )}
+  </button>
+
+  {!isMonitoring && (
+    <p className="monitoring-audio-hint">
+      Start monitoring to enable microphone recording.
+    </p>
+  )}
+
+  {isMonitoring && isPaused && (
+    <p className="monitoring-audio-hint">
+      Resume monitoring to record audio.
+    </p>
+  )}
+
+  {audioError && (
+    <div className="monitoring-audio-error" role="alert">
+      <AlertCircle size={17} />
+      {audioError}
+    </div>
+  )}
 
 
-            
 {audioResult?.success && audioResult.fusion && (
-  <div>
-    <p>
-      Fused emotion: {audioResult.fusion.emotion}
-    </p>
-    <p>
-      Confidence:{" "}
-      {Math.round(
-        Number(audioResult.fusion.confidence) * 100
-      )}%
-    </p>
+  <div className="monitoring-audio-result">
 
-    <p>
-      Face emotion: {audioResult.face?.emotion} (
-      {Math.round(Number(audioResult.face?.confidence) * 100)}%)
-    </p>
+    <div className="monitoring-result-title">
+      <CheckCircle2 size={19} />
+      <strong>Analysis Complete</strong>
+    </div>
 
-    <p>
-      Audio emotion: {audioResult.audio?.emotion} (
-      {Math.round(Number(audioResult.audio?.confidence) * 100)}%)
-    </p>
+    <div className="monitoring-result-main">
+      <span className="monitoring-result-label">
+        FUSED EMOTION
+      </span>
+
+      <strong className="monitoring-result-emotion">
+        {audioResult.fusion.emotion}
+      </strong>
+
+      <span className="monitoring-result-confidence">
+        Confidence: {Math.round(Number(audioResult.fusion.confidence) * 100)}%
+      </span>
+    </div>
+
+    <div className="monitoring-result-details">
+
+      <div className="monitoring-result-card">
+        <span>FACE EMOTION</span>
+        <strong>{audioResult.face?.emotion || "—"}</strong>
+        <small>
+          {audioResult.face?.confidence != null
+            ? `${Math.round(Number(audioResult.face.confidence) * 100)}% confidence`
+            : "Confidence unavailable"}
+        </small>
+      </div>
+
+      <div className="monitoring-result-card">
+        <span>AUDIO EMOTION</span>
+        <strong>{audioResult.audio?.emotion || "—"}</strong>
+        <small>
+          {audioResult.audio?.confidence != null
+            ? `${Math.round(Number(audioResult.audio.confidence) * 100)}% confidence`
+            : "Confidence unavailable"}
+        </small>
+      </div>
+
+    </div>
   </div>
 )}
 
-                          
-            </div>
+</div>
+
 
           </Card>
 
